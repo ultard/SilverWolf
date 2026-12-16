@@ -1,0 +1,48 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/install",
+    "crates/metadata",
+    "crates/decoder",
+    "crates/excel",
+    "crates/lua",
+    "crates/config",
+    "crates/protocol",
+    "crates/recovery",
+    "crates/cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[workspace.dependencies]
+decoder = { path = "crates/decoder" }
+install = { path = "crates/install" }
+
+config = { path = "crates/config" }
+excel = { path = "crates/excel" }
+lua = { path = "crates/lua" }
+metadata = { path = "crates/metadata" }
+protocol = { path = "crates/protocol" }
+recovery = { path = "crates/recovery" }
+
+pe = { path = "../shared/pe" }
+session = { path = "../shared/session" }
+
+anyhow = "1.0.102"
+clap = { version = "4.5", features = ["derive"] }
+env_logger = { version = "0.11", default-features = false }
+iced-x86 = { version = "1.21.0", default-features = false, features = ["std", "decoder", "instr_info"] }
+log = "0.4.28"
+rayon = "1.11"
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = { version = "1.0.150", features = ["preserve_order"] }
+xxhash-rust = { version = "0.8.15", features = ["xxh64"] }
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3

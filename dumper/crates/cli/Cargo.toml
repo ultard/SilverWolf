@@ -1,0 +1,29 @@
+[package]
+name = "cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "silverwolf-dumper"
+path = "src/main.rs"
+
+[dependencies]
+config.workspace = true
+decoder.workspace = true
+excel.workspace = true
+install.workspace = true
+lua.workspace = true
+metadata.workspace = true
+protocol.workspace = true
+recovery.workspace = true
+session.workspace = true
+
+anyhow.workspace = true
+clap.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+env_logger.workspace = true
+log.workspace = true

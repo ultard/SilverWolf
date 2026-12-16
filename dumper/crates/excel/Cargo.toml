@@ -1,0 +1,14 @@
+[package]
+name = "excel"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+decoder.workspace = true
+install.workspace = true
+metadata.workspace = true
+
+anyhow.workspace = true
+rayon.workspace = true
+serde_json.workspace = true

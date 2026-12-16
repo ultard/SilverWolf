@@ -1,5 +1,7 @@
 use serde::Serialize;
 
+use crate::command_kind::CommandKind;
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProtocolReport {
@@ -15,6 +17,9 @@ pub struct ProtocolSummary {
     pub fields_with_references: usize,
     pub cmd_id_registry: Option<String>,
     pub cmd_ids_found: usize,
+    pub requests: usize,
+    pub responses: usize,
+    pub notifies: usize,
     pub enums: usize,
 }
 
@@ -23,6 +28,8 @@ pub struct ProtocolSummary {
 pub struct MessageReport {
     pub name: String,
     pub cmd_id: Option<u16>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub kind: Option<CommandKind>,
     pub fields: Vec<FieldReport>,
     pub received_by: Vec<FunctionReference>,
     pub constructed_by: Vec<FunctionReference>,

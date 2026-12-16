@@ -4,6 +4,7 @@ use std::fmt::Write;
 use crate::is_obfuscated_name;
 
 use crate::client_type::{self, ClientType};
+use crate::command_kind::CommandKind;
 use crate::naming::snake_case;
 use crate::report::{EnumReport, FieldReport, MessageReport, ProtocolReport, WireEncoding};
 
@@ -67,17 +68,21 @@ pub fn write_obfuscated_proto(report: &ProtocolReport) -> String {
 }
 
 fn client_message(message: &MessageReport) -> WrittenMessage<'_> {
-    let comments = message
-        .cmd_id
-        .map(|cmd_id| format!("CmdID: {cmd_id}"))
-        .into_iter()
-        .collect();
+    let comments = command_comments(message.cmd_id, message.kind);
 
     WrittenMessage {
         name: &message.name,
         comments,
         fields: message.fields.iter().map(client_field).collect(),
     }
+}
+
+/// The command id, then the kind, each on its own line so readers that know only `CmdID:` still parse it.
+pub fn command_comments(cmd_id: Option<u16>, kind: Option<CommandKind>) -> Vec<String> {
+    let cmd_id = cmd_id.map(|cmd_id| format!("CmdID: {cmd_id}"));
+    let kind = kind.map(|kind| format!("Kind: {}", kind.label()));
+
+    cmd_id.into_iter().chain(kind).collect()
 }
 
 fn client_field(field: &FieldReport) -> WrittenField<'_> {

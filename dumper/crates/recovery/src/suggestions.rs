@@ -102,6 +102,8 @@ impl<'a> Suggester<'a> {
                 .unwrap_or_default(),
         );
 
+        let kind = self.schema.messages[message].kind;
+        suggestions.retain(|suggestion| command_names::fits_kind(&suggestion.name, kind));
         suggestions.sort_by(|left, right| right.score.total_cmp(&left.score));
         suggestions
     }

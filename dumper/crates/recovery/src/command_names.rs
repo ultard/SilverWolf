@@ -1,7 +1,9 @@
+use protocol::command_kind::CommandKind;
 use protocol::is_obfuscated_name;
 
-const REQUEST_SUFFIX: &str = "CsReq";
-const COMMAND_SUFFIXES: [&str; 3] = [REQUEST_SUFFIX, "ScRsp", "Notify"];
+const REQUEST_SUFFIX: &str = CommandKind::Request.suffix();
+const RESPONSE_SUFFIX: &str = CommandKind::Response.suffix();
+const COMMAND_SUFFIXES: [&str; 3] = [REQUEST_SUFFIX, RESPONSE_SUFFIX, CommandKind::Notify.suffix()];
 const HANDLER_PREFIXES: [&str; 2] = ["On", "Cmd"];
 const VERB_PREFIXES: [&str; 2] = ["Send", "Handle"];
 
@@ -21,6 +23,19 @@ pub fn in_text(text: &str) -> impl Iterator<Item = &str> {
 
 pub fn is_request(name: &str) -> bool {
     name.ends_with(REQUEST_SUFFIX)
+}
+
+/// Commands with a return code are taken for responses, so a response name needs one and a request name must not have
+/// one. A notify name fits any kind: a few notifies, such as `RetcodeNotify`, carry a return code too.
+pub fn fits_kind(name: &str, kind: Option<CommandKind>) -> bool {
+    let Some(kind) = kind else { return true };
+    let is_response = kind == CommandKind::Response;
+
+    if name.ends_with(RESPONSE_SUFFIX) {
+        return is_response;
+    }
+
+    !(is_request(name) && is_response)
 }
 
 pub fn has_command_suffix(name: &str) -> bool {
@@ -64,7 +79,9 @@ fn stripped_prefix<'a>(word: &'a str, prefixes: &[&str]) -> Option<&'a str> {
 
 #[cfg(test)]
 mod tests {
-    use super::{has_command_suffix, in_function_name, in_text, is_request};
+    use protocol::command_kind::CommandKind;
+
+    use super::{fits_kind, has_command_suffix, in_function_name, in_text, is_request};
 
     #[test]
     fn handlers_and_senders_name_their_command() {
@@ -105,5 +122,17 @@ mod tests {
         assert!(!is_request("NewMailScNotify"));
         assert!(has_command_suffix("NewMailScNotify"));
         assert!(!has_command_suffix("MailInfo"));
+    }
+
+    #[test]
+    fn only_responses_take_response_names() {
+        assert!(fits_kind("GetMailScRsp", Some(CommandKind::Response)));
+        assert!(!fits_kind("GetMailCsReq", Some(CommandKind::Response)));
+        assert!(fits_kind("RetcodeNotify", Some(CommandKind::Response)));
+        assert!(!fits_kind("GetMailScRsp", Some(CommandKind::Request)));
+        assert!(fits_kind("NewMailScNotify", Some(CommandKind::Request)));
+        assert!(fits_kind("GetMailCsReq", Some(CommandKind::Notify)));
+        assert!(fits_kind("MailInfo", Some(CommandKind::Response)));
+        assert!(fits_kind("GetMailScRsp", None));
     }
 }

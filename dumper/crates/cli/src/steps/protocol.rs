@@ -49,7 +49,13 @@ fn log_summary(summary: &ProtocolSummary, seconds: f32) {
     );
 
     match &summary.cmd_id_registry {
-        Some(registry) => log::info!("read {} cmd ids from {registry}", summary.cmd_ids_found),
+        Some(registry) => log::info!(
+            "read {} cmd ids from {registry}: {} requests, {} responses and {} notifies",
+            summary.cmd_ids_found,
+            summary.requests,
+            summary.responses,
+            summary.notifies
+        ),
         None => log::warn!("found no cmd id table in the client"),
     }
 

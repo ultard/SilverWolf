@@ -1,4 +1,5 @@
 pub mod client_type;
+pub mod command_kind;
 pub mod naming;
 pub mod proto_file;
 pub mod report;

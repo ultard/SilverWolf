@@ -1,5 +1,6 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 
+use crate::command_kind::{CommandKind, command_kinds};
 use crate::report::{
     EnumReport, EnumValueReport, FieldReport, FlowKind, FunctionReference, MessageReport, ProtocolReport,
     ProtocolSummary, StringReference, ValueFlowReport,
@@ -39,7 +40,7 @@ impl Findings<'_> {
         let references = self.collect_references();
         let registry = self.cmd_id_registry();
 
-        let messages: Vec<MessageReport> = references
+        let mut messages: Vec<MessageReport> = references
             .into_iter()
             .enumerate()
             .map(|(message_index, references)| {
@@ -50,6 +51,13 @@ impl Findings<'_> {
                 self.message_report(message_index, cmd_id, references)
             })
             .collect();
+
+        let kinds = command_kinds(&messages);
+
+        for (message, kind) in messages.iter_mut().zip(kinds) {
+            message.kind = kind;
+        }
+
         let summary = self.summary(&messages, registry.as_ref());
         let report = ProtocolReport {
             messages,
@@ -191,6 +199,7 @@ impl Findings<'_> {
         MessageReport {
             name: client_message.name.clone(),
             cmd_id,
+            kind: None,
             fields,
             received_by: self.function_references(&references.received_by),
             constructed_by: self.function_references(&references.constructed_by),
@@ -296,6 +305,7 @@ impl Findings<'_> {
 
     fn summary(&self, messages: &[MessageReport], registry: Option<&CmdIdRegistry>) -> ProtocolSummary {
         let fields = messages.iter().flat_map(|message| &message.fields);
+        let of_kind = |kind| messages.iter().filter(|message| message.kind == Some(kind)).count();
 
         ProtocolSummary {
             messages: self.client.messages.len(),
@@ -305,6 +315,9 @@ impl Findings<'_> {
             fields_with_references: fields.filter(|field| field.has_references()).count(),
             cmd_id_registry: registry.map(|registry| self.functions.functions[registry.function_index].name.clone()),
             cmd_ids_found: registry.map_or(0, |registry| registry.cmd_id_by_message.len()),
+            requests: of_kind(CommandKind::Request),
+            responses: of_kind(CommandKind::Response),
+            notifies: of_kind(CommandKind::Notify),
             enums: self.client.enums.len(),
         }
     }

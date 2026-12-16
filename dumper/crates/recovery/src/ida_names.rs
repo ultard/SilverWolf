@@ -162,6 +162,7 @@ mod tests {
         let message = MessageReport {
             name: "KLMNOPQRSTU".to_owned(),
             cmd_id: None,
+            kind: None,
             fields: vec![field],
             received_by: Vec::new(),
             constructed_by: Vec::new(),

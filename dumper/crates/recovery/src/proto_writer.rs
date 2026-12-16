@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
 
@@ -5,6 +6,7 @@ use protocol::is_obfuscated_name;
 
 use crate::report::{FieldRecovery, MessageRecovery, NameSuggestion, RecoveryReport, SuggestionSource};
 use protocol::client_type::{self, ClientType};
+use protocol::command_kind::CommandKind;
 use protocol::naming::{REPEATED_SUFFIX, name_key, pascal_case, snake_case};
 use protocol::proto_file::{self, WrittenEnum, WrittenField, WrittenMessage};
 use protocol::report::EnumReport;
@@ -29,7 +31,7 @@ pub fn write_proto(recovery: &RecoveryReport, enums: &[EnumReport], packets: usi
     let mut messages: Vec<(&str, &MessageRecovery)> = recovery
         .messages
         .iter()
-        .map(|message| (message_names[message.name.as_str()], message))
+        .map(|message| (message_names[message.name.as_str()].as_ref(), message))
         .collect();
     messages.sort_by_key(|&(_, message)| message.name.as_str());
 
@@ -54,7 +56,7 @@ pub fn write_proto(recovery: &RecoveryReport, enums: &[EnumReport], packets: usi
 
 struct TypeNames<'a> {
     enums: &'a [EnumReport],
-    messages: HashMap<&'a str, &'a str>,
+    messages: HashMap<&'a str, Cow<'a, str>>,
     enum_renames: HashMap<&'a str, String>,
 }
 
@@ -133,7 +135,7 @@ fn enum_renames<'a>(
     let taken: HashSet<&str> = type_names
         .messages
         .values()
-        .copied()
+        .map(AsRef::as_ref)
         .chain(enums.iter().map(|proto_enum| proto_enum.name.as_str()))
         .collect();
 
@@ -160,7 +162,7 @@ impl<'n> Names<'n> {
             type_by_client_name: type_names
                 .messages
                 .iter()
-                .map(|(&client, &name)| (client, name))
+                .map(|(&client, name)| (client, name.as_ref()))
                 .chain(enum_names)
                 .collect(),
             fields: FieldNames::resolve(&recovery.messages),
@@ -197,7 +199,7 @@ pub fn recovered_names(recovery: &RecoveryReport, enums: &[EnumReport]) -> Recov
                 })
                 .collect();
             let recovered = RecoveredMessage {
-                name: message_names[message.name.as_str()].to_owned(),
+                name: message_names[message.name.as_str()].clone().into_owned(),
                 fields,
             };
 
@@ -212,7 +214,7 @@ pub fn recovered_names(recovery: &RecoveryReport, enums: &[EnumReport]) -> Recov
     RecoveredNames { messages, enums }
 }
 
-fn message_names<'a>(recovery: &'a RecoveryReport, enums: &'a [EnumReport]) -> HashMap<&'a str, &'a str> {
+fn message_names<'a>(recovery: &'a RecoveryReport, enums: &'a [EnumReport]) -> HashMap<&'a str, Cow<'a, str>> {
     let mut names: HashMap<&str, &str> = recovery
         .messages
         .iter()
@@ -270,7 +272,60 @@ fn message_names<'a>(recovery: &'a RecoveryReport, enums: &'a [EnumReport]) -> H
         names.insert(&message.name, choice);
     }
 
+    let mut names: HashMap<&str, Cow<str>> = names
+        .into_iter()
+        .map(|(client, name)| (client, Cow::Borrowed(name)))
+        .collect();
+    let paired = paired_names(recovery, &names);
+    let mut wanted: HashMap<&str, usize> = HashMap::new();
+
+    for (_, name) in &paired {
+        *wanted.entry(name.as_str()).or_default() += 1;
+    }
+
+    for (client, name) in &paired {
+        if wanted[name.as_str()] == 1 && !taken.contains(name.as_str()) {
+            names.insert(client, Cow::Owned(name.clone()));
+        }
+    }
+
     names
+}
+
+/// The client declares each request right before its response, so a pair named on one side names the other.
+fn paired_names<'a>(recovery: &'a RecoveryReport, names: &HashMap<&'a str, Cow<'a, str>>) -> Vec<(&'a str, String)> {
+    let request_suffix = CommandKind::Request.suffix();
+    let response_suffix = CommandKind::Response.suffix();
+    let commands: Vec<&MessageRecovery> = recovery
+        .messages
+        .iter()
+        .filter(|message| message.cmd_id.is_some())
+        .collect();
+
+    commands
+        .windows(2)
+        .filter_map(|pair| {
+            let &[request, response] = pair else { return None };
+            if request.kind != Some(CommandKind::Request) || response.kind != Some(CommandKind::Response) {
+                return None;
+            }
+
+            let request_name = names[request.name.as_str()].as_ref();
+            let response_name = names[response.name.as_str()].as_ref();
+
+            match (is_obfuscated_name(request_name), is_obfuscated_name(response_name)) {
+                (false, true) => {
+                    let subject = request_name.strip_suffix(request_suffix)?;
+                    Some((response.name.as_str(), format!("{subject}{response_suffix}")))
+                }
+                (true, false) => {
+                    let subject = response_name.strip_suffix(response_suffix)?;
+                    Some((request.name.as_str(), format!("{subject}{request_suffix}")))
+                }
+                _ => None,
+            }
+        })
+        .collect()
 }
 
 struct Claim<'a> {
@@ -407,9 +462,7 @@ fn written_message<'a>(
         comments.push(format!("Obf: {}", message.name));
     }
 
-    if let Some(cmd_id) = message.cmd_id {
-        comments.push(format!("CmdID: {cmd_id}"));
-    }
+    comments.extend(proto_file::command_comments(message.cmd_id, message.kind));
 
     let fields = message
         .fields

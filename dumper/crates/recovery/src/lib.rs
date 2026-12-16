@@ -96,6 +96,7 @@ fn message_recovery(
     MessageRecovery {
         name: report.name.clone(),
         cmd_id: report.cmd_id,
+        kind: report.kind,
         sent: sighting.map_or(0, |sighting| sighting.sent),
         received: sighting.map_or(0, |sighting| sighting.received),
         suggestions,

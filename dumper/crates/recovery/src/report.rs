@@ -1,5 +1,6 @@
 use serde::Serialize;
 
+use protocol::command_kind::CommandKind;
 use protocol::report::WireEncoding;
 
 #[derive(Serialize)]
@@ -45,6 +46,8 @@ pub struct CaptureTarget {
 pub struct MessageRecovery {
     pub name: String,
     pub cmd_id: Option<u16>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub kind: Option<CommandKind>,
     #[serde(skip_serializing_if = "is_zero")]
     pub sent: usize,
     #[serde(skip_serializing_if = "is_zero")]

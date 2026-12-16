@@ -10,7 +10,6 @@ use crate::report::{FieldRecovery, MessageRecovery, NameSuggestion, SuggestionSo
 use protocol::client_type::ClientType;
 use protocol::naming::{REPEATED_SUFFIX, name_key};
 
-const EXCEL_APPLY_SCORE: f64 = 0.5;
 const VALUE_FLOW_APPLY_SCORE: f64 = 0.5;
 const CALL_FLOW_APPLY_SCORE: f64 = 0.5;
 pub const REFERENCE_APPLY_SCORE: f64 = 0.75;
@@ -139,14 +138,15 @@ fn is_repeated(field: &FieldRecovery) -> bool {
 }
 
 /// Shared values stay a comment at any score: positions, ranks and counts share small value sets by chance, and the
-/// source checks find them wrong on most known names.
+/// source checks find them wrong on most known names. Excel id columns stay a comment too: against the names references
+/// give, the ones applied were wrong almost as often as right, at every score.
 pub fn is_strong_enough(suggestion: &NameSuggestion) -> bool {
     match suggestion.source {
-        SuggestionSource::ExcelIdColumn => suggestion.score >= EXCEL_APPLY_SCORE,
         SuggestionSource::ValueFlow => suggestion.score >= VALUE_FLOW_APPLY_SCORE,
         SuggestionSource::CallFlow => suggestion.score >= CALL_FLOW_APPLY_SCORE,
         SuggestionSource::Reference => suggestion.score >= REFERENCE_APPLY_SCORE,
-        SuggestionSource::SharedValues
+        SuggestionSource::ExcelIdColumn
+        | SuggestionSource::SharedValues
         | SuggestionSource::RowLookup
         | SuggestionSource::FieldType
         | SuggestionSource::NamedFieldType

@@ -1,0 +1,10 @@
+[package]
+name = "session"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[dependencies]
+anyhow = "1.0.102"
+postcard = { version = "1.1", default-features = false, features = ["alloc"] }
+serde = { version = "1.0.228", features = ["derive"] }

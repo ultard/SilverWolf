@@ -1,0 +1,42 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/hook",
+    "crates/il2cpp",
+    "crates/reflector",
+    "crates/agent",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[workspace.dependencies]
+hook = { path = "crates/hook" }
+il2cpp = { path = "crates/il2cpp" }
+reflector = { path = "crates/reflector" }
+
+pe = { path = "../shared/pe" }
+session = { path = "../shared/session" }
+
+anyhow = "1.0.102"
+env_logger = { version = "0.11", default-features = false, features = ["humantime"] }
+log = "0.4.28"
+retour = "0.3.1"
+thiserror = "2.0"
+windows = { version = "0.62.2", features = [
+    "Win32_Foundation",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_ProcessStatus",
+    "Win32_System_SystemServices",
+    "Win32_System_Threading",
+] }
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3

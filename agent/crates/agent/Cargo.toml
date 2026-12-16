@@ -1,0 +1,21 @@
+[package]
+name = "agent"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "silverwolf_agent"
+crate-type = ["cdylib"]
+
+[dependencies]
+hook.workspace = true
+il2cpp.workspace = true
+reflector.workspace = true
+session.workspace = true
+
+anyhow.workspace = true
+windows.workspace = true
+
+env_logger.workspace = true
+log.workspace = true

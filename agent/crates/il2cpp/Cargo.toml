@@ -1,0 +1,11 @@
+[package]
+name = "il2cpp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+pe.workspace = true
+
+thiserror.workspace = true
+windows.workspace = true

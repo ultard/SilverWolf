@@ -31,7 +31,7 @@ pub fn write_proto(recovery: &RecoveryReport, enums: &[EnumReport], packets: usi
         .iter()
         .map(|message| (message_names[message.name.as_str()], message))
         .collect();
-    messages.sort_by_key(|&(name, _)| name);
+    messages.sort_by_key(|&(_, message)| message.name.as_str());
 
     for (name, message) in messages {
         let applied = applied_field_names(message, &names);
@@ -43,7 +43,7 @@ pub fn write_proto(recovery: &RecoveryReport, enums: &[EnumReport], packets: usi
         .iter()
         .map(|proto_enum| (type_names.enum_name(proto_enum), proto_enum))
         .collect();
-    enums.sort_by_key(|&(name, _)| name);
+    enums.sort_by_key(|&(_, proto_enum)| proto_enum.name.as_str());
 
     for (name, proto_enum) in enums {
         proto_file::write_enum(&mut proto, &written_enum(name, proto_enum));

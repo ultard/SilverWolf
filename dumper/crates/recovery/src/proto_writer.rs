@@ -158,14 +158,17 @@ impl<'n> Names<'n> {
             .iter()
             .map(|proto_enum| (proto_enum.name.as_str(), type_names.enum_name(proto_enum)));
 
+        let type_by_client_name: HashMap<&str, &str> = type_names
+            .messages
+            .iter()
+            .map(|(&client, name)| (client, name.as_ref()))
+            .chain(enum_names)
+            .collect();
+        let fields = FieldNames::resolve(&recovery.messages, |field| type_suggestion(field, &type_by_client_name));
+
         Self {
-            type_by_client_name: type_names
-                .messages
-                .iter()
-                .map(|(&client, name)| (client, name.as_ref()))
-                .chain(enum_names)
-                .collect(),
-            fields: FieldNames::resolve(&recovery.messages),
+            type_by_client_name,
+            fields,
         }
     }
 }
@@ -410,11 +413,7 @@ fn applied_field_names(message: &MessageRecovery, names: &Names) -> Vec<Option<N
         .iter()
         .map(|field| {
             let is_unused = |suggestion: &NameSuggestion| !used_names.contains(&name_key(&suggestion.name));
-            let applied = names
-                .fields
-                .suggestion(field)
-                .filter(is_unused)
-                .or_else(|| type_suggestion(field, names).filter(is_unused));
+            let applied = names.fields.suggestion(field).filter(is_unused);
 
             if let Some(suggestion) = &applied {
                 used_names.insert(name_key(&suggestion.name));
@@ -425,7 +424,7 @@ fn applied_field_names(message: &MessageRecovery, names: &Names) -> Vec<Option<N
         .collect()
 }
 
-fn type_suggestion(field: &FieldRecovery, names: &Names) -> Option<NameSuggestion> {
+fn type_suggestion(field: &FieldRecovery, type_by_client_name: &HashMap<&str, &str>) -> Option<NameSuggestion> {
     if !is_obfuscated_name(&field.name) {
         return None;
     }
@@ -435,7 +434,8 @@ fn type_suggestion(field: &FieldRecovery, names: &Names) -> Option<NameSuggestio
         ClientType::Repeated(element) => (element, true),
         ClientType::Map(..) => return None,
     };
-    let type_name = *names.type_by_client_name.get(client_type::short_name(element))?;
+
+    let type_name = *type_by_client_name.get(client_type::short_name(element))?;
 
     if is_obfuscated_name(type_name) {
         return None;

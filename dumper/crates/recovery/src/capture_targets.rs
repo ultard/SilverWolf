@@ -8,7 +8,7 @@ use crate::field_names::FieldNames;
 use crate::reported_schema::ReportedSchema;
 
 pub fn capture_targets(schema: &ReportedSchema, messages: &[MessageRecovery]) -> Vec<CaptureTarget> {
-    let field_names = FieldNames::resolve(messages);
+    let field_names = FieldNames::resolve(messages, |_| None);
     let mut targets: Vec<CaptureTarget> = messages
         .iter()
         .enumerate()
